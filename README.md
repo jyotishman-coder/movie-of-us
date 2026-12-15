@@ -11,6 +11,23 @@ Personalised animated Christmas movies. A customer answers a short quiz about th
 
 ---
 
+## Start here (2 minutes, nothing to install)
+
+You only need Python 3, which every Mac already has.
+
+1. Get the code: click the green **Code** button on this page, then **Download ZIP**, and unzip it. (Or run `git clone https://github.com/jyotishman-coder/movie-of-us.git`.)
+2. Open a terminal in that folder and run (put your own email in it):
+
+   ```bash
+   ADMIN_EMAILS=you@company.com python3 server.py
+   ```
+
+3. Open **http://localhost:8080** for the website and **http://localhost:8080/admin** for the team panel. Sign in to the panel with the email from step 2; the sign-in link appears on screen.
+
+Everything works with no keys: test orders are free, and the AI uses placeholder art. To go live, see [Deploying](#deploying-cto) below.
+
+---
+
 ## Run it locally
 
 ```bash
