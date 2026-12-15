@@ -1,0 +1,15 @@
+# Secrets: never commit (see SECURITY.md)
+.env
+.env.*
+!.env.example
+
+# Customer data: orders, photos, movies
+data/
+
+# Local-only files
+keyframe-originals/
+.claude/
+*.bak*
+*.log
+__pycache__/
+.DS_Store

@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your very own Christmas movie — starring you · Movie Of Us</title>
+  <meta name="description" content="Turn your photos and your story into a personalized animated Christmas movie. Free preview, ready for Christmas.">
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body class="landing">
+  <section class="hero" data-sparkle>
+    <div class="hero-wall" aria-hidden="true"><div class="wall-plane-floor" id="wallPlane"></div></div>
+    <div class="hero-shade"></div>
+    <div class="hero-inner">
+      <div>
+        <h1>Your very own Christmas movie.<span>Starring you.</span></h1>
+        <p class="rotator"><span class="sr-only">Your loved ones are going to love it.</span><span aria-hidden="true">Your <span class="rot-word" id="rotWord"></span> is going to love it.</span></p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="/create" style="font-size:19px;padding:19px 28px">Create my movie →</a>
+          <div class="proof">
+            <div class="proof-faces"><span class="faces" aria-hidden="true"><img src="/assets/faces/emma.jpg" alt="" width="34" height="34"><img src="/assets/faces/lily.jpg" alt="" width="34" height="34"><img src="/assets/faces/rose.jpg" alt="" width="34" height="34"><img src="/assets/faces/dad.jpg" alt="" width="34" height="34"><img src="/assets/faces/dog.jpg" alt="" width="34" height="34"></span><p><b>Couples, kids, grandparents</b> — and the dog.</p></div>
+            <ul class="proof-list">
+              <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>Free preview</li>
+              <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6L12 3z"/><path d="M8.8 12.2l2.2 2.2 4.2-4.4"/></svg>Money-back guarantee</li>
+              <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="12.5" rx="2"/><path d="M8.5 20.5h7M12 17v3.5"/></svg>Full HD 1080p</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="tv-wrap">
+          <div class="tv"><canvas id="heroReel"></canvas><video class="tv-film" src="/assets/hero-film.mp4?v=4" poster="/assets/hero-film-poster.jpg?v=4" muted loop playsinline autoplay preload="auto" aria-label="Sample: a couple watching their own Christmas movie on Christmas night"></video></div>
+          <div class="gift-tag" role="timer" aria-label="Order by 23 December for Christmas delivery">
+            <span class="gt-pin" aria-hidden="true"></span>
+            <div class="gt-swing">
+              <span class="gt-string" aria-hidden="true"></span>
+              <div class="gt-card">
+                <span class="gt-hole" aria-hidden="true"></span>
+                <small>Order by</small>
+                <b>23 Dec</b>
+                <span class="gt-rule" aria-hidden="true"></span>
+                <span class="gt-count" id="cd" data-tag></span>
+                <em>left for Christmas</em>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="sample">
+    <div class="container">
+      <div class="sec-head" data-reveal>
+        <div><p class="eyebrow"><span>01</span>Sample movies</p><h2>We turn your photos into <span>movie characters.</span></h2></div>
+        <p class="lead">Couples, kids, grandparents — even the dog. Your people, in a storybook Christmas.</p>
+      </div>
+      <div class="gallery" id="gallery" data-reveal></div>
+    </div>
+  </section>
+
+  <section class="section alt" id="how-it-works">
+    <div class="garland" data-swags="5" aria-hidden="true"></div>
+    <div class="container">
+      <div class="sec-head" data-reveal>
+        <div><p class="eyebrow"><span>02</span>How it works</p><h2>How your movie <span>comes to life.</span></h2></div>
+        <p class="lead">5 minutes for you. A lifetime for them.</p>
+      </div>
+      <div class="steps" data-reveal>
+        <figure class="step-card spot">
+          <div class="step-media"><img src="/assets/steps/cover-1.jpg" alt="A phone with a story questionnaire and glowing memory photos floating out of it" loading="lazy" width="720" height="900">
+            <div class="step-top"><span class="num">01</span><span class="step-tag">2 min</span></div>
+          </div>
+          <figcaption><h3>Tell us your story</h3><p>A few questions about your favourite memories.</p></figcaption>
+        </figure>
+        <figure class="step-card spot">
+          <div class="step-media"><img src="/assets/steps/cover-2.jpg" alt="A printed photo of a couple and their dog turning into 3D animated characters" loading="lazy" width="720" height="900">
+            <div class="step-top"><span class="num">02</span><span class="step-tag">Photos or not</span></div>
+          </div>
+          <figcaption><h3>Meet your characters</h3><p>Add photos or describe them. Tweak until it’s them.</p></figcaption>
+        </figure>
+        <figure class="step-card spot">
+          <div class="step-media"><img src="/assets/steps/cover-3.jpg" alt="A tablet on a wooden stand playing the free movie preview" loading="lazy" width="720" height="900">
+            <div class="step-top"><span class="num">03</span><span class="step-tag">Free</span></div>
+          </div>
+          <figcaption><h3>See your free preview</h3><p>Poster, outline and a clip — before you pay.</p></figcaption>
+        </figure>
+        <figure class="step-card spot">
+          <div class="step-media"><img src="/assets/steps/cover-4.jpg" alt="The finished movie on the living-room TV and as a vertical reel on a phone" loading="lazy" width="720" height="900">
+            <div class="step-top"><span class="num">04</span><span class="step-tag">HD + reel</span></div>
+          </div>
+          <figcaption><h3>Approve &amp; watch</h3><p>Approve the script. Your HD movie is ready.</p></figcaption>
+        </figure>
+      </div>
+      <div class="cta-strip" data-reveal>
+        <div><b>See it before you pay.</b><span>Free preview · No card required · About 5 minutes</span></div>
+        <a class="btn btn-primary" href="/create">Create my movie →</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="gift">
+    <div class="container">
+      <div class="sec-head" data-reveal>
+        <div><p class="eyebrow"><span>03</span>The gift</p><h2>A gift you can wrap, <span>or play on the TV.</span></h2></div>
+        <p class="lead">Play it on the TV, post the reel, or print the gift card.</p>
+      </div>
+      <div class="showcase" data-reveal>
+        <article class="sc-tile spot sc-screen">
+          <div class="b-fan sc-fan" aria-hidden="false">
+            <div class="fan-poster"><img src="/assets/posters/lily.jpg?v=2" alt="Lily's Christmas Wish movie poster" loading="lazy" width="480" height="720"><div class="fp-title"><b>Lily's Christmas Wish</b><small>Based on a true story</small></div></div>
+              <div class="fan-poster"><img src="/assets/posters/emma-max.jpg?v=2" alt="Emma &amp; Max movie poster" loading="lazy" width="480" height="720"><div class="fp-title"><b>Emma &amp; Max</b><small>Based on a true story</small></div></div>
+              <div class="fan-poster"><img src="/assets/posters/sharma.jpg?v=2" alt="The Sharma Family movie poster" loading="lazy" width="480" height="720"><div class="fp-title"><b>The Sharma Family</b><small>Based on a true story</small></div></div>
+          </div>
+          <div class="sc-body"><span class="sc-ico"><svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M8 21h8M12 17v4"/></svg></span><h3>Made for the big screen</h3><p>Full HD with an original score.</p></div>
+        </article>
+        <article class="sc-tile spot sc-reel">
+          <img class="sc-img" src="/assets/bento/reel.jpg?v=2" alt="A phone on a snowy windowsill playing the vertical reel" loading="lazy" width="960" height="717">
+          <div class="sc-body"><span class="sc-ico"><svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/><path d="M10 9.5l4.5 2.5-4.5 2.5z"/></svg></span><h3>Vertical reel</h3><p>A 9:16 cut for social and the group chat.</p></div>
+        </article>
+        <article class="sc-tile spot sc-keep">
+          <img class="sc-img" src="/assets/bento/keep.jpg?v=2" alt="A golden film-reel ornament in front of a laptop playing the movie" loading="lazy" width="960" height="717">
+          <div class="sc-body"><span class="sc-ico"><svg viewBox="0 0 24 24"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5"/><path d="M4 16.5v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span><h3>Yours to keep</h3><p>Download in HD. Rewatch every December.</p></div>
+        </article>
+        <article class="sc-tile spot sc-gift">
+          <img class="sc-img" src="/assets/bento/gift.jpg?v=2" alt="A printed movie card beside a red envelope, ribbon and candle" loading="lazy" width="1500" height="636">
+          <div class="sc-body"><span class="sc-ico"><svg viewBox="0 0 24 24"><rect x="3.5" y="8.5" width="17" height="12" rx="2"/><path d="M3.5 12.5h17M12 8.5v12"/><path d="M12 8.5C10.5 5 7 4.5 7 6.8 7 8.5 12 8.5 12 8.5zM12 8.5c1.5-3.5 5-4 5-1.7 0 1.7-5 1.7-5 1.7z"/></svg></span><h3>Printable gift card</h3><p>Poster and link, ready to print.</p></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="extras">
+    <div class="container">
+      <div class="addons-head" data-reveal><h3>Make the gift <span>complete.</span></h3><p>Optional — add at checkout.</p></div>
+      <div class="addons" id="addons" data-reveal></div>
+    </div>
+  </section>
+
+  <section class="section alt" id="pricing">
+    <div class="container">
+      <div class="sec-head centered" data-reveal>
+        <p class="eyebrow"><span>04</span>Pricing</p>
+        <h2>Pay once. <span>No subscription.</span></h2>
+        <p class="lead">Characters, poster, script and score included.</p>
+      </div>
+      <div class="pricing" id="prices" data-reveal></div>
+      <div class="guarantee" data-reveal>
+        <div class="g-badge"><svg viewBox="0 0 24 24"><path d="M12 2.8l7.5 3v5.7c0 4.6-3.1 8.3-7.5 9.7-4.4-1.4-7.5-5.1-7.5-9.7V5.8z"/><path d="M8.6 12.2l2.4 2.4 4.6-4.8"/></svg></div>
+        <div class="g-copy"><h3>Don’t love it? Get your money back.</h3><p>Full refund within 14 days. No questions.</p></div>
+        <div class="g-stat"><b>14</b><span>day money-back<br>guarantee</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="container faq-grid">
+      <div class="faq-side" data-reveal>
+        <p class="eyebrow"><span>05</span>FAQ</p>
+        <h2>Questions, <span>answered.</span></h2>
+        <p class="lead">Still unsure? The preview is free.</p>
+        <a class="btn btn-ghost" href="/create">Try the free preview</a>
+      </div>
+      <div class="faq" data-reveal>
+        <details><summary>Do I need to upload photos?</summary><p>No. Photos help, but you can describe everyone in a few taps.</p></details>
+        <details><summary>Is the preview really free?</summary><p>Yes — characters, poster, outline and a clip. No card needed.</p></details>
+        <details><summary>How do I sign in?</summary><p>No password. Save with your email and we send a private link.</p></details>
+        <details><summary>What happens to my photos?</summary><p>Private, used only for your characters, deleted after 30 days.</p></details>
+        <details><summary>Can I include pets and kids?</summary><p>Pets are free. Extra kids are a small add-on.</p></details>
+        <details><summary>How do I give it as a gift?</summary><p>Share the link, download it, or print the gift card.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="final-cta" data-sparkle>
+    <video class="santa-sky" src="/assets/santa-sky.mp4?v=3" muted loop playsinline preload="metadata" aria-hidden="true"></video>
+    <div class="container" data-reveal>
+      <h2>Make this the Christmas <span>they never forget.</span></h2>
+      <p class="xc-title">Christmas Day is in</p>
+      <div class="xmas-count" id="xmasCount" aria-label="Countdown to Christmas Day"></div>
+      <div class="final-actions"><a class="btn btn-primary" href="/create">Create my movie →</a></div>
+      <p class="small-note">Free preview · About 5 minutes · No card required</p>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="foot-grid">
+      <div class="foot-brand"><a class="logo" href="/"><span class="mark"><img src="/assets/logo.svg" alt=""></span><span>Movie<em> Of Us</em></span></a><p>Personalised Christmas movies starring the people you love.</p></div>
+      <div class="foot-col"><h5>Product</h5><a href="#sample">Sample movies</a><a href="#how-it-works">How it works</a><a href="#pricing">Prices</a><a href="#faq">FAQ</a></div>
+      <div class="foot-col"><h5>Account</h5><a href="/create">Create a movie</a><a href="/signin">Sign in</a></div>
+    </div>
+    <div class="foot-bottom"><span>© 2026 Movie Of Us</span></div>
+  </footer>
+
+  <script src="/assets/common.js"></script>
+  <script src="/assets/art.js"></script>
+  <script src="/assets/flow.js"></script>
+  <script src="/assets/hero-wall.js"></script>
+  <script src="/assets/festive.js"></script>
+  <script>
+  (async function () {
+    const { art } = MR;
+    MR.header({ account: false });
+    MR.heroWall(document.querySelector('.hero'), document.getElementById('wallPlane'));
+    MR.countdown(document.getElementById('cd'));
+    MR.festive();
+    MR.wordRotator(document.getElementById('rotWord'), ['boyfriend', 'husband', 'girlfriend', 'partner', 'wife', 'mom', 'dad', 'grandma', 'best friend']);
+    const ICO = {
+      song: '<svg viewBox="0 0 24 24"><path d="M9 18.5V5.5l11-2v13"/><circle cx="6.5" cy="18.5" r="2.5"/><circle cx="17.5" cy="16.5" r="2.5"/></svg>',
+      book: '<svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3.5 5v14c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v14"/></svg>',
+      letter: '<svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>',
+      bedtime: '<svg viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/><path d="M16 3.5v3M14.5 5h3"/></svg>',
+    };
+    // 3D objects made on the Keyframe canvas (Addon-Obj-1…3); express delivery uses a drawn bolt
+    const BOLT = '<svg viewBox="0 0 24 24" class="addon-bolt"><path d="M13.5 2.5 5 13.5h6l-1 8 8.5-11h-6z"/></svg>';
+    document.getElementById('addons').innerHTML = MR.ADDONS.map((a) => `<div class="addon spot"><div class="addon-obj">${a.img ? `<img src="/assets/addons/${a.img}.jpg?v=1" alt="" loading="lazy" width="640" height="640">` : BOLT}</div><h4>${a.title}</h4><p>${a.sub}</p><span class="price">+ ${MR.money(MR.PRICES.addons[a.key])}</span></div>`).join('');
+    const CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    document.getElementById('prices').innerHTML = MR.TIERS.map((t) => `<div class="price-card spot ${t.featured ? 'featured' : ''}"><div class="pc-head"><span class="len">${t.len}</span>${t.featured ? '<span class="tag">Most chosen</span>' : ''}</div><div class="amt">${MR.money(MR.PRICES.tiers[t.key])}</div><div class="per">One-time · ${t.sub.split(' · ')[0]}</div><ul>${t.perks.map((p) => `<li><i>${CHECK}</i>${p}</li>`).join('')}</ul><a class="btn ${t.featured ? 'btn-primary' : 'btn-ghost'} btn-block" href="/create">Create my movie</a></div>`).join('');
+
+    // scroll reveal + cursor spotlight on cards
+    document.documentElement.classList.add('reveal-on');
+    const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('revealed'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' }) : null;
+    document.querySelectorAll('[data-reveal]').forEach((el) => (io ? io.observe(el) : el.classList.add('revealed')));
+    document.addEventListener('pointermove', (e) => {
+      const card = e.target.closest && e.target.closest('.spot');
+      if (!card) return;
+      const b = card.getBoundingClientRect();
+      card.style.setProperty('--mx', (e.clientX - b.left) + 'px');
+      card.style.setProperty('--my', (e.clientY - b.top) + 'px');
+    }, { passive: true });
+
+    // Sample casts rendered procedurally
+    const SAMPLES = [
+      { title: 'Emma & Max', video: 'movie-1', world: 'village', cap: 'Couple · Snowy village', cast: [{ gender: 'female', hairLen: 'long', hairColor: 'darkbrown', coat: '#d9d4cc' }, { gender: 'male', hairLen: 'short', hairColor: 'black', facialHair: 'stubble', coat: '#2b3e7a' }, { pet: 'dog', breed: 'Golden Retriever' }] },
+      { title: "Lily's Christmas Wish", video: 'movie-2', world: 'northpole', cap: 'Child · North Pole magic', cast: [{ gender: 'female', age: 'kid', hairLen: 'medium', hairColor: 'lightbrown', skin: 2, coat: '#d9d4cc' }] },
+      { title: 'Rose & Arthur', video: 'movie-3', world: 'cabin', cap: 'Grandparents · Cozy cabin', cast: [{ gender: 'female', age: 'senior', hairLen: 'medium', hairColor: 'grey', glasses: true, coat: '#5b5f66' }, { gender: 'male', age: 'senior', hairLen: 'short', hairColor: 'grey', glasses: true, coat: '#1f4a3a' }] },
+      { title: 'The Sharma Family', video: 'movie-4', world: 'city', cap: 'Family · Winter city', cast: [{ gender: 'female', hairLen: 'long', hairColor: 'black', skin: 3, coat: '#c9a14a' }, { gender: 'male', hairLen: 'short', hairColor: 'black', skin: 3, facialHair: 'beard', coat: '#2b3e7a' }, { gender: 'male', age: 'kid', hairLen: 'short', hairColor: 'black', skin: 3, coat: '#2f6b55' }] },
+      { title: 'Sam & Jo', video: 'movie-5', world: 'village', cap: 'Best friends · Village', cast: [{ gender: 'female', hairLen: 'long', hairColor: 'red', coat: '#3d6e8f' }, { gender: 'female', hairLen: 'short', hairColor: 'blonde', skin: 4, coat: '#d9d4cc' }] },
+      { title: 'Our Mom', video: 'movie-6', world: 'cabin', cap: 'Mom · Cozy cabin', cast: [{ gender: 'female', age: 'middle', hairLen: 'medium', hairColor: 'lightbrown', skin: 1, coat: '#26272b' }, { pet: 'cat', breed: 'Ginger' }] },
+    ];
+    const posters = [];
+    // sample-movie clips (Seedance 2.5, 9:16): play muted on loop while the card is on screen
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const clipIO = 'IntersectionObserver' in window ? new IntersectionObserver((entries) => {
+      for (const e of entries) { const v = e.target; v.__vis = e.isIntersecting; if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); }
+    }, { threshold: 0.1 }) : null;
+    // watchdog: every on-screen sample clip must keep playing — restart any that paused or froze
+    const clips = [];
+    setInterval(() => {
+      if (document.hidden) return;
+      for (const v of clips) {
+        if (v.__vis === false) continue;
+        const stuck = !v.paused && v.readyState >= 2 && v.currentTime === v.__lastT;
+        v.__lastT = v.currentTime;
+        if (v.error) continue;                         // the error handler is already retrying
+        if (v.paused || stuck) { if (stuck) v.currentTime = (v.currentTime + 0.05) % (v.duration || 12); v.play().catch(() => {}); }
+      }
+    }, 2500);
+    // Santa flying across the final CTA sky (black-background clip, screen-blended so the black drops out)
+    const santa = document.querySelector('.santa-sky');
+    if (santa && !reduceMotion) { santa.addEventListener('playing', () => santa.classList.add('on'), { once: true }); clipIO ? clipIO.observe(santa) : santa.play().catch(() => {}); }
+    for (const s of SAMPLES) {
+      const imgs = [];
+      for (const c of s.cast) {
+        const im = c.pet ? await art.svgToImage(art.petSVG(c.pet, c.breed)) : await art.svgToImage(art.avatarSVG(c));
+        if (c.pet) im.__pet = true;
+        imgs.push(im);
+      }
+      const cv = document.createElement('canvas');
+      art.drawPoster(cv, { title: s.title, tagline: 'Based on a true story', world: s.world, imgs, width: 400, height: 600 });
+      posters.push({ cv, s, imgs });
+      const fig = document.createElement('figure');
+      const frame = document.createElement('div');
+      frame.className = 'poster-card';
+      frame.appendChild(cv);
+      if (s.video && !reduceMotion) {
+        const v = document.createElement('video');
+        v.src = `/assets/samples/${s.video}.mp4?v=2`;
+        v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = true; v.preload = 'auto';
+        v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('autoplay', ''); v.setAttribute('aria-hidden', 'true');
+        v.addEventListener('playing', () => v.classList.add('on'), { once: true });
+        // if a clip fails to load, try again (fresh URL) instead of leaving a still card
+        let tries = 0;
+        v.addEventListener('error', () => { if (tries++ < 4) setTimeout(() => { v.src = `/assets/samples/${s.video}.mp4?v=2&r=${tries}`; v.load(); if (v.__vis !== false) v.play().catch(() => {}); }, 800 * tries); });
+        clips.push(v);
+        frame.appendChild(v);
+        if (clipIO) clipIO.observe(v); else v.play().catch(() => {});
+      }
+      fig.appendChild(frame);
+      const [who, where] = s.cap.split(' · ');
+      fig.insertAdjacentHTML('beforeend', `<figcaption><b>${s.title}</b><span>${who} · ${where}</span></figcaption>`);
+      document.getElementById('gallery').appendChild(fig);
+    }
+
+
+    // hero TV: looping silent demo reel
+    const demo = posters[0];
+    const story = { title: 'Emma & Max', tagline: 'A love story written in snow', chapters: [{ title: 'How It Began', line: 'It started through friends — and that unforgettable smile.' }, { title: 'Christmas Eve', line: 'Under the falling snow, they promised each other a thousand more Christmases.' }], credits: [{ h: 1, t: 'STARRING' }, { t: 'Emma' }, { t: 'Max' }, { t: 'Biscuit the dog' }] };
+    // hero film (Seedance 2.5, 30 s): plays on the TV; the drawn reel below stays as the fallback until it is playing
+    const film = document.querySelector('.tv-film');
+    if (film) {
+      let filmTries = 0;
+      film.addEventListener('playing', () => film.classList.add('on'));
+      if (!film.paused && film.readyState >= 2) film.classList.add('on');
+      film.addEventListener('error', () => { if (filmTries++ < 4) setTimeout(() => { film.src = '/assets/hero-film.mp4?v=4&r=' + filmTries; film.load(); film.play().catch(() => {}); }, 900 * filmTries); });
+      if (reduceMotion) film.removeAttribute('autoplay'); else film.play().catch(() => {});
+      setInterval(() => { if (!document.hidden && !reduceMotion && film.paused && !film.error && film.readyState >= 2) film.play().catch(() => {}); }, 3000);
+    }
+    const loop = () => { const r = art.Reel({ canvas: document.getElementById('heroReel'), story, imgs: demo.imgs.map((img, i) => ({ key: 'k' + i, img })), world: 'village', duration: 20, music: false }); r.play({ onEnd: () => { if (!(film && film.classList.contains('on') && !film.error)) loop(); } }); };
+    loop();
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create your movie · Movie Of Us</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body class="has-sky">
+  <!-- Santa's sleigh flies across the night sky behind every step of the create flow -->
+  <div class="quiz-sky" aria-hidden="true">
+    <video id="quizSky" muted loop playsinline preload="auto" poster="/assets/quiz-sky.jpg"><source src="/assets/quiz-sky.mp4" type="video/mp4"></video>
+    <div class="quiz-sky-scrim"></div>
+  </div>
+  <main class="flow" id="flow">
+    <div class="flow-top">
+      <a class="back" id="back" href="/" aria-label="Back">‹</a>
+      <span class="step-label" id="stepLabel">Step 1 of 12</span>
+      <span class="pct" id="pct">6% done</span>
+    </div>
+    <div class="progress"><div id="bar" style="width:6%"></div></div>
+    <div id="stage"></div>
+    <div class="foot">Progress saves automatically · <a href="/account">My movies</a></div>
+  </main>
+  <input type="file" id="file" accept="image/*" class="hidden">
+  <script src="/assets/common.js"></script>
+  <script src="/assets/art.js"></script>
+  <script src="/assets/flow.js"></script>
+  <script src="/assets/quiz.js"></script>
+  <script>
+    (function () {
+      var v = document.getElementById('quizSky');
+      if (!v) return;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { v.removeAttribute('loop'); return; }
+      var play = function () { var p = v.play(); if (p && p.catch) p.catch(function () {}); };
+      v.addEventListener('playing', function () { v.parentNode.classList.add('on'); }, { once: true });
+      play();
+      document.addEventListener('visibilitychange', function () { if (document.hidden) v.pause(); else play(); });
+    })();
+  </script>
+</body>
+</html>

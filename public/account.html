@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My movies · Movie Of Us</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <main class="acct" id="root"><div class="center" style="padding:60px 0"><span class="spinner"></span></div></main>
+  <script src="/assets/common.js"></script>
+  <script src="/assets/art.js"></script>
+  <script src="/assets/flow.js"></script>
+  <script>
+  (async function () {
+    const { api, esc, flow } = MR;
+    MR.header({ light: true });
+    const root = document.getElementById('root');
+    const token = new URLSearchParams(location.search).get('token');
+    if (token) {
+      try {
+        const r = await api('GET', '/api/auth/verify?token=' + encodeURIComponent(token));
+        location.replace(r.next || '/account');
+        return;
+      } catch (e) {
+        root.innerHTML = `<h1>Link expired</h1><p class="sub">${esc(e.message)}</p>`;
+      }
+    }
+    const me = await api('GET', '/api/me');
+    if (!me.user) return signIn();
+    const STATUS = { quiz: ['In progress', ''], preview: ['Free preview', 'green'], script: ['Approve script', ''], approved: ['In production', ''], production: ['Being animated', ''], delivered: ['Ready to watch 🎬', 'green'] };
+    root.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 style="font-size:34px;margin:0">My movies</h1><p class="sub" style="color:var(--ink-2);margin:4px 0 20px">Signed in as ${esc(me.user.email)}</p></div><button class="btn btn-ghost btn-sm" id="out">Sign out</button></div>
+      <div id="list"></div><a class="btn btn-primary" href="/create" style="margin-top:14px">+ Create a new movie</a>`;
+    root.querySelector('#out').onclick = async () => { await api('POST', '/api/auth/logout'); location.reload(); };
+    const list = root.querySelector('#list');
+    if (!me.drafts.length) list.innerHTML = '<p class="sub">No movies yet.</p>';
+    me.drafts.forEach((d) => {
+      const s = flow.story(d);
+      const [label, cls] = STATUS[d.status] || STATUS.quiz;
+      const href = d.status === 'quiz' ? '/quiz/' + d.id : d.order && d.order.paid ? '/movie/' + d.id : '/preview/' + d.id;
+      list.insertAdjacentHTML('beforeend', `<a class="movie-row" href="${href}">${d.posterUrl ? `<img class="thumb" src="${d.posterUrl}">` : '<div class="thumb"></div>'}
+        <div><b>${esc(s.title)}</b><small>${esc(flow.preset(d.answers.preset).label)} · updated ${new Date(d.updatedAt).toLocaleDateString()}</small></div>
+        <span class="pill ${cls} status">${label}</span></a>`);
+    });
+
+    function signIn() {
+      root.innerHTML = `<div style="max-width:440px;margin:30px auto"><h1 style="font-size:34px;margin:0 0 6px">Sign in</h1>
+        <p class="sub" style="color:var(--ink-2)">No password needed. Enter the email you used for your movie and we’ll send you a private sign-in link.</p>
+        <form id="f"><input class="text-input" type="email" required placeholder="you@email.com" autocomplete="email"><button class="btn btn-primary btn-block" style="margin-top:12px">Email me a sign-in link</button></form><div id="msg"></div>
+        <p class="small-note">New here? <a href="/create">Create your first movie</a> — your account is made automatically when you save your preview.</p></div>`;
+      root.querySelector('#f').onsubmit = async (e) => {
+        e.preventDefault();
+        try {
+          const r = await api('POST', '/api/auth/magic-link', { email: root.querySelector('input').value });
+          root.querySelector('#msg').innerHTML = `<p style="margin-top:14px">✉️ Check your inbox for the link.</p>${r.devLink ? `<div class="dev-link"><b>Local dev:</b> no email server is configured, so here is the link that would be emailed (also printed in the server terminal):<br><a href="${r.devLink}">${r.devLink}</a></div>` : ''}`;
+        } catch (err) { root.querySelector('#msg').innerHTML = `<div class="error">${esc(err.message)}</div>`; }
+      };
+    }
+  })();
+  </script>
+</body>
+</html>

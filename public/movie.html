@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your movie · Movie Of Us</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body class="movie-page">
+  <div class="movie-wrap" id="root"><div class="center" style="padding:60px 0"><span class="spinner"></span></div></div>
+  <script src="/assets/common.js"></script>
+  <script src="/assets/art.js"></script>
+  <script src="/assets/flow.js"></script>
+  <script>
+  (async function () {
+    const { api, esc, flow, art } = MR;
+    MR.header({ cta: false, nav: false });
+    const root = document.getElementById('root');
+    const id = MR.draftIdFromPath();
+    let draft;
+    let aiOn = false;
+    try { const r = await api('GET', '/api/drafts/' + id); draft = r.draft; aiOn = !!r.aiOn; } catch (e) { root.innerHTML = '<h1>Movie not found</h1>'; return; }
+    // Back from Stripe: confirm the payment with our server (which asks Stripe) before showing anything.
+    const qs = new URLSearchParams(location.search);
+    const justPaid = qs.has('session_id') || qs.has('paid');
+    if (draft.order && !draft.order.paid && draft.order.stripeSession) {
+      root.innerHTML = '<div class="center" style="padding:80px 0"><span class="spinner"></span><p style="color:rgba(255,255,255,.7);margin-top:14px">Confirming your payment…</p></div>';
+      for (let i = 0; i < 8 && !draft.order.paid; i++) {
+        try { draft = (await api('GET', `/api/drafts/${id}/payment`)).draft; } catch (e) {}
+        if (!draft.order.paid) await new Promise((r) => setTimeout(r, 1500));
+      }
+    }
+    if (!draft.order || !draft.order.paid) {
+      if (!justPaid) return (location.href = '/offer/' + id);
+      root.innerHTML = `<h1>We couldn't confirm your payment yet</h1><p style="color:rgba(255,255,255,.75)">If you were charged, your order will appear here within a few minutes — refresh this page. Otherwise you can try again.</p><div class="movie-actions"><a class="btn btn-primary" href="/offer/${id}">Back to my order</a></div>`;
+      return;
+    }
+    if (justPaid) { history.replaceState(null, '', location.pathname); MR.track('order_paid', { draftId: id, props: { tier: draft.order.tier } }); }
+    // Paid: our AI writer (server side) writes this customer's own script. Templates stay as the backup.
+    if (aiOn && draft.status === 'script') {   // only before approval: an approved script never changes
+      const sl = (draft.ai || {}).script;
+      if (!sl || sl.status === 'working' || (sl.status === 'failed' && (sl.n || 0) < 2)) {
+        root.innerHTML = '<div class="center" style="padding:80px 0"><span class="spinner"></span><p style="color:rgba(255,255,255,.75);margin-top:14px">Our writers are writing your script… this takes about half a minute.</p></div>';
+        try {
+          if (!sl || sl.status !== 'working') draft = (await api('POST', `/api/drafts/${id}/ai/script`, { title: flow.title(draft), cast: flow.cast(draft).map((c) => c.name) })).draft;
+          const d = await flow.waitFor(id, (x) => { const s = (x.ai || {}).script; return !s || s.status !== 'working'; }, 120000);
+          if (d) draft = d;
+        } catch (e) {}
+      }
+    }
+    const story = flow.story(draft);
+    story.title = flow.title(draft);  // the title the buyer chose on the poster screen
+    const cast = flow.cast(draft);
+    const imgs = [];
+    for (const c of cast) imgs.push({ key: c.key, img: await art.characterImage(c) });
+    const o = draft.order;
+
+    if (draft.status === 'approved' || draft.status === 'production') return inProduction();
+    if (draft.status !== 'delivered') return scriptApproval();
+    return delivered();
+
+    // After the script is approved our team makes the movie (admin panel), then delivers it here.
+    function inProduction() {
+      const ap = draft.scriptApprovedAt || Date.now();
+      const express = (o.addons || []).includes('express');
+      const due = new Date(ap + (express ? 8 : 24) * 3600 * 1000);
+      const making = draft.status === 'production';
+      root.innerHTML = `<span class="pill dark">✓ Script approved · Order ${esc(o.id)}</span>
+        <h1>${making ? 'Your movie is being animated' : 'Your movie is in the queue'}</h1>
+        <p style="color:rgba(255,255,255,.75);margin-top:0">${making ? 'Our animators are bringing your story to life right now.' : 'Our animators have your approved script and start on it shortly.'} We’ll email you at <b>${esc(draft.customerEmail || 'your email')}</b> the moment it’s ready.</p>
+        <div class="prod-card">
+          <div class="prod-poster" style="background-image:url('${esc(flow.coverArt(draft))}')"></div>
+          <div class="prod-steps">
+            <div class="ps done"><i>✓</i><div><b>Order paid</b><small>${new Date(o.paidAt || ap).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</small></div></div>
+            <div class="ps done"><i>✓</i><div><b>Script approved</b><small>${new Date(ap).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</small></div></div>
+            <div class="ps ${making ? 'now' : ''}"><i>${making ? '●' : '3'}</i><div><b>Animating your movie</b><small>${making ? 'In progress' : 'Starting soon'}</small></div></div>
+            <div class="ps"><i>4</i><div><b>Delivered here and by email</b><small>Expected by ${due.toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}${express ? ' · Express' : ''}</small></div></div>
+          </div>
+        </div>
+        <div class="movie-actions"><button class="btn btn-ghost" id="share">🔗 Copy this page's link</button></div>
+        <div class="script"><h3>Your approved script: “${esc(story.title)}”</h3>
+        ${flow.script(draft).map((x) => `<div class="scene"><h5>${esc(x.heading)}</h5><p>${esc(x.action)}</p></div>`).join('')}
+        ${draft.scriptEdits ? `<div class="scene"><h5>Your notes to our team</h5><p>${esc(draft.scriptEdits)}</p></div>` : ''}</div>`;
+      root.querySelector('#share').onclick = async () => { try { await navigator.clipboard.writeText(location.href); MR.toast('Link copied'); } catch (e) {} };
+    }
+
+    function scriptApproval() {
+      const sc = flow.script(draft);
+      root.innerHTML = `<span class="pill dark">✓ Payment received · Order ${esc(o.id)}${o.testMode ? ' · test mode' : ''}</span>
+        ${justPaid ? `<div class="paid-note"><b>Thank you${draft.answers.buyerName ? ', ' + esc(draft.answers.buyerName) : ''}! Your movie is officially in production.</b> A receipt is on its way${draft.customerEmail ? ' to ' + esc(draft.customerEmail) : ''}. Step 1: read and approve your script below. Once you approve, we animate, narrate and score your film${o.express ? ' — with express priority, today' : ' within 24 hours'}.</div>` : ''}
+        <h1>Approve your script</h1>
+        <p style="color:rgba(255,255,255,.75)">Read your full script below. Want something changed? Leave a note — then approve and we start rendering your movie.</p>
+        <div class="script"><h3>“${esc(story.title)}”</h3><p style="color:var(--gold);margin-top:-8px">${esc(story.tagline)}</p>
+        ${sc.map((s) => `<div class="scene"><h5>${esc(s.heading)} — ${esc(s.shot)}</h5><p>${esc(s.action)}</p><p style="font-style:italic;margin-top:6px;color:rgba(255,255,255,.65)">NARRATOR: “${esc(s.narration)}”</p></div>`).join('')}
+        ${o.letter ? `<div class="scene"><h5>Finale · Your letter, read aloud</h5><p>${esc(o.letter)}</p></div>` : ''}
+        </div>
+        <textarea class="text-input" id="notes" style="margin-top:16px" placeholder="Optional: notes for our storytellers (e.g. 'call the dog Biscuit, not Our Dog')"></textarea>
+        <div class="movie-actions"><button class="btn btn-primary" id="ok">Approve script & make my movie →</button></div>`;
+      root.querySelector('#ok').onclick = async () => {
+        draft = (await api('POST', `/api/drafts/${id}/approve-script`, { notes: root.querySelector('#notes').value })).draft;
+        MR.track('script_approved', { draftId: id });
+        window.scrollTo(0, 0);
+        inProduction();
+      };
+    }
+
+    // Real reviews only: customers rate their own delivered movie; the team checks before anything is shown.
+    function reviewCard() {
+      const box = root.querySelector('#reviewBox');
+      if (!box) return;
+      if (draft.review) {
+        box.innerHTML = `<div class="rv-card rv-done"><span class="rv-stars-static">${'★'.repeat(draft.review.rating)}<i>${'★'.repeat(5 - draft.review.rating)}</i></span><b>Thank you for rating your movie!</b><p>Your review means a lot to our small team.</p></div>`;
+        return;
+      }
+      let rating = 0;
+      box.innerHTML = `<form class="rv-card" id="rvForm">
+          <b class="rv-title">How did they like it?</b>
+          <p>Rate your movie. It helps other families decide, and it helps us make every movie better.</p>
+          <div class="rv-stars" role="radiogroup" aria-label="Your rating">${[1, 2, 3, 4, 5].map((n) => `<button type="button" role="radio" aria-checked="false" aria-label="${n} star${n > 1 ? 's' : ''}" data-n="${n}">★</button>`).join('')}</div>
+          <textarea class="text-input" id="rvText" maxlength="400" rows="3" placeholder="What was the reaction when they watched it? (optional)"></textarea>
+          <label class="check"><input type="checkbox" id="rvOk" checked> OK to show my first name and review on Movie Of Us</label>
+          <button class="btn btn-primary" id="rvSend">Send my review</button><div id="rvErr"></div>
+        </form>`;
+      const stars = [...box.querySelectorAll('.rv-stars button')];
+      const paint = (n) => stars.forEach((b) => { const on = +b.dataset.n <= n; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(+b.dataset.n === rating)); });
+      stars.forEach((b) => { b.onclick = () => { rating = +b.dataset.n; paint(rating); }; b.onmouseenter = () => paint(+b.dataset.n); });
+      box.querySelector('.rv-stars').onmouseleave = () => paint(rating);
+      box.querySelector('#rvForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const err = box.querySelector('#rvErr');
+        if (!rating) { err.innerHTML = '<div class="error">Pick 1 to 5 stars first.</div>'; return; }
+        const btn = box.querySelector('#rvSend'); btn.disabled = true;
+        try {
+          draft = (await api('POST', `/api/drafts/${id}/review`, { rating, text: box.querySelector('#rvText').value, consent: box.querySelector('#rvOk').checked })).draft;
+          reviewCard();
+        } catch (x) { btn.disabled = false; err.innerHTML = `<div class="error">${esc(x.message)}</div>`; }
+      };
+    }
+
+    // Paid extras: the song plays here and the picture book opens/downloads once our team has uploaded them.
+    function extrasBox() {
+      const ad = o.addons || [], ex = draft.extras || {};
+      const has = (k) => ad.includes(k) || ad.includes('bundle');
+      const base = story.title.replace(/[^\w]+/g, '-');
+      const items = [];
+      if (has('song') || ex.song) items.push(ex.song
+        ? `<div class="xt"><span class="xt-i">🎵</span><div class="xt-b"><b>Your original song</b><small>Written for ${esc(draft.answers.recipientName || 'you')}</small><audio src="${esc(ex.song.url)}" controls preload="metadata"></audio></div><a class="btn btn-ghost btn-sm" href="${esc(ex.song.url)}" download="${esc(base)}-song.${esc(ex.song.url.split('.').pop())}">⤓ Download</a></div>`
+        : `<div class="xt wait"><span class="xt-i">🎵</span><div class="xt-b"><b>Your original song</b><small>Being recorded. It will appear right here, and we’ll email you.</small></div></div>`);
+      if (has('book') || ex.book) items.push(ex.book
+        ? `<div class="xt"><span class="xt-i">📖</span><div class="xt-b"><b>Your picture book</b><small>Read it on screen or print it at home</small></div><a class="btn btn-primary btn-sm" href="${esc(ex.book.url)}" target="_blank" rel="noopener">Open book</a><a class="btn btn-ghost btn-sm" href="${esc(ex.book.url)}" download="${esc(base)}-picture-book.pdf">⤓ PDF</a></div>`
+        : `<div class="xt wait"><span class="xt-i">📖</span><div class="xt-b"><b>Your picture book</b><small>Being illustrated. It will appear right here, and we’ll email you.</small></div></div>`);
+      if (ad.includes('letter') || ad.includes('bundle')) items.push(`<div class="xt"><span class="xt-i">✉️</span><div class="xt-b"><b>Your letter, read aloud</b><small>In the finale of your movie</small></div></div>`);
+      return items.length ? `<div class="script extras-box"><h3>Your extras</h3>${items.join('')}</div>` : '';
+    }
+
+    function delivered() {
+      const dur = +o.tier;
+      let format = 'wide';
+      const mv = draft.movie || {};
+      const real = !!mv.wide;
+      const fname = (f) => story.title.replace(/[^\w]+/g, '-') + (f === 'vertical' ? '-phone' : '') + '.' + (mv[f].url.split('.').pop());
+      root.innerHTML = `<span class="pill dark">🎬 Your movie is ready</span>
+        <h1>${esc(story.title)}</h1>
+        <p style="color:rgba(255,255,255,.75);margin-top:0">${esc(story.tagline)} · ${dur === 90 ? '90 seconds' : dur / 60 + ' minutes'}</p>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0">
+          ${!real || mv.vertical ? '<div class="fmt-toggle"><button class="on" data-f="wide">📺 TV 16:9</button><button data-f="vertical">📱 Phone 9:16</button></div>' : ''}
+        </div>
+        ${real ? `<div class="clip real-clip" id="clipBox"><video id="mv" src="${esc(mv.wide.url)}" controls playsinline preload="metadata" poster="${esc(flow.coverArt(draft))}"></video></div>`
+          : `<div class="clip" id="clipBox"><canvas id="cv"></canvas><button class="play" id="play"><span>▶ Play movie</span></button></div>
+        <div class="render-bar hidden" id="rb"><div></div></div><div id="rbl" class="small-note" style="color:rgba(255,255,255,.6)"></div>`}
+        <div class="movie-actions">
+          ${real ? `<a class="btn btn-primary" id="dlWide" href="${esc(mv.wide.url)}" download="${esc(fname('wide'))}">⤓ Download HD movie</a>${mv.vertical ? `<a class="btn btn-ghost" href="${esc(mv.vertical.url)}" download="${esc(fname('vertical'))}">⤓ Phone version</a>` : ''}`
+            : '<button class="btn btn-primary" id="rec">⤓ Download video (.webm)</button>'}
+          <button class="btn btn-ghost" id="poster">🖼 Download poster</button>
+          <button class="btn btn-ghost" id="card">🎁 Printable gift card</button>
+          <button class="btn btn-ghost" id="share">🔗 Copy share link</button>
+        </div>
+        ${real ? '<p class="small-note" style="color:rgba(255,255,255,.5);text-align:left">Tip: on a smart TV, open this page in the TV’s browser, or cast it from your phone. The download is yours to keep forever.</p>' : ''}
+        <p class="small-note ${real ? 'hidden' : ''}" style="color:rgba(255,255,255,.5);text-align:left">Downloading records the movie in real time (it takes as long as the movie) with music. Keep this tab open and visible while it renders.</p>
+        <div id="reviewBox"></div>
+        ${extrasBox()}`;
+      if (real) {
+        const v = root.querySelector('#mv'), box = root.querySelector('#clipBox');
+        root.querySelectorAll('.fmt-toggle button').forEach((b) => (b.onclick = () => {
+          root.querySelectorAll('.fmt-toggle button').forEach((x) => x.classList.remove('on'));
+          b.classList.add('on'); format = b.dataset.f;
+          v.src = mv[format].url; box.classList.toggle('vertical', format === 'vertical'); v.play().catch(() => {});
+        }));
+        reviewCard();
+        return extras();
+      }
+      const story2 = Object.assign({}, story);
+      if (o.letter) story2.credits = [...story.credits.slice(0, -1), { h: 1, t: 'A LETTER FOR YOU' }, ...wrap(o.letter, 48).map((t) => ({ t })), { t: ' ' }, story.credits[story.credits.length - 1]];
+      const chapterCount = dur === 90 ? 4 : 6;
+      let reel;
+      const box = root.querySelector('#clipBox');
+      const make = () => {
+        if (reel) reel.stop();
+        box.style.aspectRatio = format === 'vertical' ? '9/16' : '16/9';
+        box.style.maxWidth = format === 'vertical' ? '400px' : '';
+        box.style.margin = format === 'vertical' ? '0 auto' : '';
+        reel = art.Reel({ canvas: root.querySelector('#cv'), story: story2, imgs, world: draft.answers.world, duration: dur, feel: draft.answers.feel, format, chapterCount });
+      };
+      make();
+      reviewCard();
+      root.querySelectorAll('.fmt-toggle button').forEach((b) => (b.onclick = () => {
+        root.querySelectorAll('.fmt-toggle button').forEach((x) => x.classList.remove('on'));
+        b.classList.add('on'); format = b.dataset.f; make(); root.querySelector('#play').classList.remove('hidden');
+      }));
+      const play = root.querySelector('#play');
+      play.onclick = () => {
+        play.classList.add('hidden');
+        reel.play({ onEnd: () => { play.classList.remove('hidden'); play.querySelector('span').textContent = '↻ Watch again'; } });
+      };
+      const rb = root.querySelector('#rb'), rbl = root.querySelector('#rbl');
+      root.querySelector('#rec').onclick = async (e) => {
+        const btn = e.target;
+        btn.disabled = true; play.classList.add('hidden');
+        make();
+        rb.classList.remove('hidden');
+        try {
+          const blob = await reel.record({ onProgress: (p) => { rb.firstElementChild.style.width = (p * 100).toFixed(1) + '%'; rbl.textContent = `Rendering… ${Math.round(p * 100)}% — keep this tab open`; } });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = story.title.replace(/[^\w]+/g, '-') + (format === 'vertical' ? '-reel' : '') + '.webm';
+          a.click();
+          rbl.textContent = '✓ Downloaded. Tip: convert to MP4 for iPhone with any free converter, or upload the .webm straight to YouTube / Instagram (via desktop).';
+        } catch (err) { rbl.textContent = err.message; }
+        btn.disabled = false; play.classList.remove('hidden');
+      };
+      extras();
+    }
+    function extras() {
+      const posterCanvas = () => { const c = document.createElement('canvas'); art.drawPoster(c, { title: story.title, tagline: story.tagline, world: draft.answers.world, imgs: imgs.map((i) => i.img) }); return c; };
+      const dl = (c, name) => { const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = name; a.click(); };
+      root.querySelector('#poster').onclick = () => dl(posterCanvas(), story.title.replace(/[^\w]+/g, '-') + '-poster.png');
+      root.querySelector('#card').onclick = () => {
+        const p = posterCanvas();
+        const c = document.createElement('canvas'); c.width = 1600; c.height = 1000;
+        const x = c.getContext('2d');
+        x.fillStyle = '#0a0a0a'; x.fillRect(0, 0, 1600, 1000); x.strokeStyle = 'rgba(255,255,255,.18)'; x.lineWidth = 2; x.strokeRect(30, 30, 1540, 940);
+        x.drawImage(p, 80, 80, 560, 840);
+        x.fillStyle = '#a3a3a3'; x.font = '600 28px "Inter Tight", Inter, sans-serif'; x.fillText('A GIFT FOR YOU', 720, 200);
+        x.fillStyle = '#ffffff'; x.font = '400 84px "Inter Tight", "Inter Tight", Inter, sans-serif'; x.fillText(story.title, 720, 300);
+        x.font = '400 34px "Inter Tight", Inter, sans-serif'; x.fillStyle = '#b9b9c0';
+        ['Your very own Christmas movie,', 'starring you.', '', 'Watch it here:'].forEach((l, i) => x.fillText(l, 720, 400 + i * 52));
+        x.fillStyle = '#ffffff'; x.font = '600 28px "Inter Tight", Inter, sans-serif'; x.fillText(location.href, 720, 620);
+        x.fillStyle = '#a3a3a3'; x.font = '400 28px "Inter Tight", Inter, sans-serif'; x.fillText('With love, ' + (draft.answers.buyerName || ''), 720, 760);
+        x.font = '500 40px "Inter Tight", "Inter Tight", Inter, sans-serif'; x.fillStyle = '#ffffff'; const lg = MR.art.logo, tw = x.measureText('Movie Of Us').width; if (lg && lg.complete && lg.naturalWidth) x.drawImage(lg, 720 - (tw + 60) / 2, 842, 48, 48); x.fillText('Movie Of Us', 720 + 30, 880);
+        dl(c, 'gift-card.png');
+      };
+      root.querySelector('#share').onclick = async () => { try { await navigator.clipboard.writeText(location.href); MR.toast('Link copied — paste it into a card or message 🎁'); } catch (e) { MR.toast(location.href); } };
+    }
+    function wrap(t, n) { const out = []; let cur = ''; t.split(/\s+/).forEach((w) => { if ((cur + ' ' + w).trim().length > n) { out.push(cur.trim()); cur = w; } else cur += ' ' + w; }); if (cur.trim()) out.push(cur.trim()); return out.slice(0, 12); }
+  })();
+  </script>
+</body>
+</html>

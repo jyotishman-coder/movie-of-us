@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your movie & order · Movie Of Us</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body class="offer-page">
+  <div class="deadline-bar"><span class="dl-dot" aria-hidden="true"></span><span>Order by <b>23 Dec</b> · Ready for Christmas</span><span class="dl-count" id="cd"></span></div>
+  <div id="root"><div class="center" style="padding:90px 0"><span class="spinner"></span></div></div>
+  <script src="/assets/common.js"></script>
+  <script src="/assets/art.js"></script>
+  <script src="/assets/flow.js"></script>
+  <script src="/assets/glimpse.js"></script>
+  <script>
+  (async function () {
+    const { api, esc, flow, art } = MR;
+    MR.header({ cta: false, nav: false });
+    MR.countdown(document.getElementById('cd'));
+    const root = document.getElementById('root');
+    const id = MR.draftIdFromPath();
+    let draft;
+    try { draft = (await api('GET', '/api/drafts/' + id)).draft; } catch (e) { root.innerHTML = '<div class="center" style="padding:80px 20px"><h1>Movie not found</h1><a class="btn btn-primary" href="/create">Start a new movie</a></div>'; return; }
+    if (draft.order && draft.order.paid) return (location.href = '/movie/' + id);
+    if (history.replaceState && location.pathname.startsWith('/checkout/')) history.replaceState(null, '', '/offer/' + id + location.search);
+    // Accepted payment marks in each brand's own colours (inline SVG, no outside requests)
+    const PAY_MARKS = [
+      `<span class="pm pm-apple" title="Apple Pay" aria-label="Apple Pay"><svg viewBox="0 0 384 512" width="11" height="14" aria-hidden="true"><path fill="#fff" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>Pay</span>`,
+      `<span class="pm pm-white" title="Google Pay" aria-label="Google Pay"><svg viewBox="0 0 48 48" width="14" height="14" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><b style="color:#5f6368">Pay</b></span>`,
+      `<span class="pm pm-white" title="Visa" aria-label="Visa"><b class="pm-visa">VISA</b></span>`,
+      `<span class="pm pm-white" title="Mastercard" aria-label="Mastercard"><svg viewBox="0 0 38 24" width="30" height="19" aria-hidden="true"><circle cx="13" cy="12" r="9" fill="#EB001B"/><circle cx="25" cy="12" r="9" fill="#F79E1B"/><path fill="#FF5F00" d="M19 5.3a9 9 0 0 1 0 13.4 9 9 0 0 1 0-13.4z"/></svg></span>`,
+      `<span class="pm pm-amex" title="American Express" aria-label="American Express"><b>AMEX</b></span>`,
+    ].join('');
+    let payMode = 'test';
+    try { payMode = (await api('GET', '/api/prices')).payMode; } catch (e) {}
+
+    const story = flow.story(draft);
+    const cast = flow.cast(draft);
+    const title = flow.title(draft);
+    const cover = flow.coverArt(draft);
+    const kidList = ((draft.answers.extraCast || {}).kids || []);
+    const kids = kidList.length;
+    const imgs = {};
+    for (const c of cast) imgs[c.key] = await art.characterImage(c);
+    const thumb = (c, size) => { const cv = document.createElement('canvas'); cv.width = cv.height = size * 2; const x = cv.getContext('2d'); x.fillStyle = '#1d1d20'; x.fillRect(0, 0, cv.width, cv.height); const im = imgs[c.key]; const s = cv.width / Math.min(im.width, im.height * 0.75); x.drawImage(im, (cv.width - im.width * s) / 2, -cv.height * 0.04, im.width * s, im.height * s); return cv.toDataURL('image/jpeg', 0.85); };
+
+    const st = {
+      tier: String(draft.answers.selectedTier || '120'),
+      addons: new Set((draft.answers.selectedAddons || []).filter((a) => a === 'bundle' || MR.PRICES.addons[a] != null)),
+      letter: draft.answers.letter || '',
+    };
+    const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    const ICO = {
+      cal: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+      tv: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 20h8"/></svg>',
+      img: '<svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M4 16l5-5 4 4 2.5-2.5L20 17"/></svg>',
+      gift: '<svg viewBox="0 0 24 24"><rect x="3.5" y="9" width="17" height="11" rx="1.5"/><path d="M2.5 9h19M12 9v11M12 9c-2-4-6-4-6-1.5S10 9 12 9zm0 0c2-4 6-4 6-1.5S14 9 12 9z"/></svg>',
+      bolt: '<svg viewBox="0 0 24 24"><path d="M13.5 2.5 5 13.5h6l-1 8 8.5-11h-6z"/></svg>',
+      lock: '<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>',
+    };
+    const withPhotos = cast.filter((c) => c.photo);
+    const FAQ = [
+      ['What if I don’t love the finished movie?', 'Reply to your delivery email within 14 days and we refund you in full. No forms, no questions.'],
+      ['Will my movie arrive in time for Christmas?', 'Yes, if you order by 23 December. Your script arrives within about an hour, and your finished film within 24 hours of approving it (the same day with express delivery).'],
+      ['Can I change the characters or the story?', 'Yes. You read and approve your full script with the first illustrated scenes before we animate anything, and you can ask for changes at that point.'],
+      ['How do we watch it?', 'Open your private link on a smart TV, laptop or phone, or download the Full HD MP4 and keep it forever.'],
+      ['Is this a subscription?', 'No. You pay once and the movie is yours to keep.'],
+      ['Is my payment secure?', 'Payments are handled by Stripe. Your card details go straight to Stripe and never touch our servers.'],
+    ];
+
+    root.innerHTML = `
+    <div class="offer">
+      <main class="offer-main">
+        <section class="of-hero">
+          ${MR.bookCover({ art: cover, title, starring: 'Starring ' + flow.names(cast.map((c) => c.name)), width: 250, cls: 'of-book' })}
+          <div>
+            <p class="eyebrow">Your Christmas movie</p>
+            <h1>${esc(title)}</h1>
+            <ul class="of-checks">
+              <li>${CHECK}<span>Script and first illustrated scenes in your inbox within about 1 hour</span></li>
+              <li>${CHECK}<span>Ask for changes before we animate, then your finished movie within 24 hours</span></li>
+              <li>${CHECK}<span>Watch it on your TV and keep the HD MP4 forever</span></li>
+            </ul>
+            <p class="of-kicker">Starring</p>
+            <div class="star-chips">${cast.map((c) => `<span class="star-chip"><img src="${thumb(c, 28)}" alt="">${esc(c.name)}</span>`).join('')}</div>
+          </div>
+        </section>
+        <div class="of-note"><span class="of-note-ico">${ICO.img}</span><div><b>Your poster & characters are ready</b><p>We animate your full film after you order. First, you read and approve the script with preview scenes.</p></div></div>
+
+        <section class="of-sec">
+          <h2>A glimpse of your cast in motion</h2>
+          <div class="clip of-clip"><canvas id="clip"></canvas><button class="play" id="play"><span>▶ Play the preview</span></button></div>
+          <p class="small-note left">Short, watermarked preview. Your full film is Full HD with every chapter, narration and music.</p>
+        </section>
+
+        <section class="of-sec">
+          <h2>How your story begins</h2>
+          <p class="of-logline">${esc(story.logline)}</p>
+          <ol class="of-chapters">${story.chapters.map((c, i) => `<li><span class="n">${i + 1}</span><div><h4>${esc(c.title)}</h4><p>${esc(c.text)}</p></div></li>`).join('')}</ol>
+          <div class="filmstrip wide"><img src="${cover}" alt="">${['toon-06', 'toon-14', 'toon-23', 'toon-11', 'toon-19'].map((t) => `<img src="/assets/hero/${t}.jpg" alt="" loading="lazy">`).join('')}</div>
+        </section>
+
+        <section class="of-sec">
+          <h2>See what a finished film looks like</h2>
+          <p class="of-sub">Real scenes from Movie Of Us movies. Yours is made from your own answers and photos.</p>
+          <div class="of-samples">${[1, 2, 3].map((n) => `<video src="/assets/samples/movie-${n}.mp4" muted loop playsinline autoplay preload="metadata"></video>`).join('')}</div>
+        </section>
+
+        ${withPhotos.length ? `<section class="of-sec">
+          <h2>From your photo to movie character</h2>
+          <div class="of-transform">${withPhotos.map((c) => `<div class="ot-item"><img class="ot-photo" src="${esc(c.photo)}" alt=""><span class="ot-arrow">→</span><img class="ot-char" src="${thumb(c, 70)}" alt=""><b>${esc(c.name)}</b></div>`).join('')}</div>
+        </section>` : ''}
+
+        <section class="of-sec">
+          <h2>How your movie arrives</h2>
+          <div class="of-steps">
+            <div><span class="n">1</span><h4>Review your script</h4><p>Your full story with the first illustrated scenes, in about an hour.</p></div>
+            <div><span class="n">2</span><h4>Receive your movie</h4><p>Once you approve, we animate, narrate and score it, within 24 hours.</p></div>
+            <div><span class="n">3</span><h4>Gift it & watch on TV</h4><p>Open your private link on any smart TV, or download the HD MP4.</p></div>
+          </div>
+        </section>
+
+        <div class="of-guarantee"><span class="badge14"><b>14</b><small>days</small></span><div><b>Love it, or your money back</b><p>Not moved by your finished movie? Reply to your delivery email within 14 days for a full refund. No questions asked.</p></div></div>
+
+        <section class="of-sec">
+          <h2>What you get</h2>
+          <img class="of-get-img" src="/assets/what-you-get.jpg" alt="A Christmas movie playing on the living-room TV and on a phone, by the fireplace and tree" loading="lazy" width="1264" height="848">
+          <ul class="of-get">
+            <li>${CHECK}Your movie in Full HD (1080p MP4 to keep forever)</li>
+            <li>${CHECK}Widescreen and vertical versions for TV, tablet and phone</li>
+            <li>${CHECK}Your movie poster with your names</li>
+            <li>${CHECK}A private reveal page to gift it or open it right on the TV</li>
+            <li>${CHECK}Everything by email, instantly. Nothing stuck in the post</li>
+          </ul>
+        </section>
+
+        <section class="of-sec hidden" id="ofReviews"></section>
+
+        <section class="of-sec">
+          <h2>Questions</h2>
+          <div class="of-faq">${FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>
+        </section>
+      </main>
+
+      <aside class="offer-side" id="order">
+        <div class="order-card">
+          <h3>Your order</h3>
+          <div class="oc-head">${MR.bookCover({ art: cover, title, width: 54, mini: true, cls: 'oc-book' })}<div><b>${esc(title)}</b><small id="ocLen"></small><button class="oc-change" id="chgLen">Change length</button></div></div>
+          <div class="oc-len hidden" id="lenPick"></div>
+          <ul class="oc-perks">
+            <li>${ICO.cal}Order by 23 Dec · Ready for Christmas</li>
+            <li>${ICO.tv}Full HD for smart TV & mobile (MP4)</li>
+            <li>${ICO.img}Movie poster with your names</li>
+            <li>${ICO.gift}Private gift reveal page</li>
+          </ul>
+          <div class="oc-row oc-film"><span>Your film</span><b id="filmPrice"></b></div>
+          <p class="oc-kicker">Make it unforgettable</p>
+          <div id="addons"></div>
+          <div id="kidsLine"></div>
+          <div class="oc-row oc-total"><span>Total</span><b id="total"></b></div>
+          ${payMode === 'test' ? '<div class="test-banner">Test mode: Stripe isn’t connected yet, so no card is charged.</div>' : ''}
+          <button class="btn btn-primary btn-block pay-btn" id="pay"></button>
+          <ul class="oc-assure">
+            <li>${CHECK}<span><b>Script first:</b> see your story with pictures before we animate</span></li>
+            <li>${CHECK}<span><b>No subscription:</b> pay once, keep it forever</span></li>
+          </ul>
+          <div class="oc-refund"><span class="badge14 sm"><b>14</b></span><div><b>Not thrilled? Full refund</b><small>14 days from delivery, no questions asked</small></div></div>
+          <div class="oc-secure"><span>${ICO.lock} Secure payment with <span class="stripe-logo" role="img" aria-label="Stripe"><svg viewBox="0 0 60 25" width="46" height="19" aria-hidden="true"><path fill="#635BFF" d="M59.64 14.28h-8.06c.19 1.93 1.6 2.55 3.2 2.55 1.64 0 2.96-.37 4.05-.95v3.32a8.33 8.33 0 0 1-4.56 1.1c-4.01 0-6.83-2.5-6.83-7.48 0-4.19 2.39-7.52 6.3-7.52 3.92 0 5.96 3.28 5.96 7.5 0 .4-.04 1.26-.06 1.48zm-5.92-5.62c-1.03 0-2.170.73-2.17 2.58h4.25c0-1.850-1.070-2.580-2.080-2.580zM40.95 20.3c-1.44 0-2.32-.6-2.9-1.04l-.02 4.63-4.12.87V5.57h3.76l.08 1.02a4.7 4.7 0 0 1 3.23-1.29c2.9 0 5.62 2.6 5.62 7.4 0 5.23-2.7 7.6-5.650 7.6zM40 8.95c-.95 0-1.540.34-1.970.81l.02 6.12c.4.44.98.78 1.95.78 1.52 0 2.54-1.65 2.54-3.87 0-2.15-1.04-3.84-2.54-3.84zM28.24 5.57h4.13v14.44h-4.13V5.57zm0-4.7L32.370 0v3.36l-4.13.88V.88zm-4.32 9.35v9.79H19.8V5.57h3.7l.12 1.22c1-1.77 3.07-1.41 3.62-1.22v3.79c-.52-.17-2.290-.43-3.320.86zm-8.55 4.72c0 2.43 2.6 1.68 3.12 1.46v3.36c-.55.3-1.54.54-2.89.54a4.15 4.15 0 0 1-4.27-4.24l.01-13.17 4.02-.86v3.54h3.14V9.1h-3.13v5.85zm-4.91.7c0 2.97-2.31 4.66-5.73 4.66a11.2 11.2 0 0 1-4.46-.93v-3.93c1.38.75 3.1 1.31 4.46 1.31.92 0 1.53-.24 1.53-1C6.26 13.770 0 14.510 0 9.95 0 7.04 2.28 5.3 5.62 5.3c1.36 0 2.72.2 4.09.75v3.88a9.23 9.23 0 0 0-4.1-1.06c-.86 0-1.44.25-1.44.9 0 1.85 6.29.97 6.29 5.88z"/></svg></span></span><div class="pay-marks">${PAY_MARKS}</div></div>
+          <p class="oc-links"><a href="/quiz/${id}">Edit my answers</a></p>
+        </div>
+      </aside>
+    </div>
+    <div class="mob-pay"><div><small>Total</small><b id="mTotal"></b></div><button class="btn btn-primary" id="mPay">Order my movie</button></div>`;
+
+    // ---- preview clip (watermarked, first chapters only) ----
+    // Their own AI poster brought to life; falls back to the drawn scene if the poster isn't painted yet.
+    const aiPost = flow.aiPoster(draft, flow.coverIndex(draft));
+    const reel = aiPost
+      ? MR.glimpse(root.querySelector('#clip'), { image: aiPost, title, tag: story.tagline, starring: flow.names(cast.map((c) => c.name)), duration: 14 })
+      : art.Reel({ canvas: root.querySelector('#clip'), story: Object.assign({}, story, { title, chapters: story.chapters.slice(0, 2) }), imgs: cast.map((c) => ({ key: c.key, img: imgs[c.key] })), world: draft.answers.world, duration: 20, watermark: true, feel: draft.answers.feel });
+    reel.renderAt(aiPost ? 3.4 : 3.2);  // open on a still with the title instead of black
+    const play = root.querySelector('#play');
+    play.onclick = () => { play.classList.add('hidden'); MR.track('offer_preview_play', { draftId: id }); reel.play({ onEnd: () => { play.classList.remove('hidden'); play.querySelector('span').textContent = '↻ Watch again'; } }); };
+
+    // ---- order sidebar ----
+    const addonsEl = root.querySelector('#addons');
+    const BUNDLE_IMG = `<span class="ao-trio"><img src="/assets/addons/obj-1.jpg" alt=""><img src="/assets/addons/obj-2.jpg" alt=""><img src="/assets/addons/obj-3.jpg" alt=""></span>`;
+    function normalize() { if (MR.BUNDLE.every((k) => st.addons.has(k))) { MR.BUNDLE.forEach((k) => st.addons.delete(k)); st.addons.add('bundle'); } }
+    function toggle(k) {
+      if (k === 'bundle') {
+        if (st.addons.has('bundle')) st.addons.delete('bundle');
+        else { MR.BUNDLE.forEach((x) => st.addons.delete(x)); st.addons.add('bundle'); }
+      } else if (st.addons.has('bundle') && MR.BUNDLE.includes(k)) {
+        st.addons.delete('bundle'); MR.BUNDLE.filter((x) => x !== k).forEach((x) => st.addons.add(x));
+      } else st.addons.has(k) ? st.addons.delete(k) : st.addons.add(k);
+      normalize(); draw();
+    }
+    function draw() {
+      const T = MR.TIERS.find((t) => t.key === st.tier);
+      const ol = MR.orderLines(st.tier, [...st.addons], kids);
+      const bundled = st.addons.has('bundle');
+      const full = MR.BUNDLE.reduce((n, k) => n + MR.PRICES.addons[k], 0);
+      root.querySelector('#ocLen').textContent = `${T.clock} minutes · ${MR.PRICES.chapters[st.tier]} chapters`;
+      root.querySelector('#filmPrice').textContent = MR.money(MR.PRICES.tiers[st.tier]);
+      root.querySelector('#lenPick').innerHTML = MR.TIERS.map((t) => `<button class="${t.key === st.tier ? 'on' : ''}" data-t="${t.key}"><b>${t.len}</b>${t.featured ? '<em>Most chosen</em>' : ''}<small>${MR.money(MR.PRICES.tiers[t.key])}</small></button>`).join('');
+      root.querySelectorAll('#lenPick button').forEach((b) => (b.onclick = () => { st.tier = b.dataset.t; draw(); }));
+      addonsEl.innerHTML = `<button class="ao ao-bundle ${bundled ? 'on' : ''}" data-k="bundle"><span class="ao-box">${CHECK}</span>${BUNDLE_IMG}<span class="ao-txt"><b>Everything together</b><small>Custom song, picture book (PDF) & personal letter</small><span class="ao-save">You save ${MR.money(full - MR.PRICES.bundle)}</span></span><span class="ao-price"><s>${MR.money(full)}</s><b>${MR.money(MR.PRICES.bundle)}</b></span></button>`
+        + MR.ADDONS.map((a) => {
+          const on = st.addons.has(a.key) || (bundled && MR.BUNDLE.includes(a.key));
+          return `<button class="ao ${on ? 'on' : ''}" data-k="${a.key}"><span class="ao-box">${CHECK}</span>${a.img ? `<img class="ao-img" src="/assets/addons/${a.img}.jpg" alt="">` : `<span class="ao-img ao-ico">${ICO.bolt}</span>`}<span class="ao-txt"><b>${a.title}</b><small>${a.sub}</small></span><span class="ao-price">${bundled && MR.BUNDLE.includes(a.key) ? '<em>Included</em>' : '+ ' + MR.money(MR.PRICES.addons[a.key])}</span></button>`
+            + (a.key === 'letter' && on ? `<div class="ao-letter"><textarea class="text-input" id="letter" maxlength="1200" placeholder="Write your letter here. Our narrator reads it at the very end of the movie. (You can also add or edit it when you approve your script.)">${esc(st.letter)}</textarea></div>` : '');
+        }).join('');
+      addonsEl.querySelectorAll('.ao').forEach((b) => (b.onclick = () => toggle(b.dataset.k)));
+      const lt = addonsEl.querySelector('#letter');
+      if (lt) lt.oninput = () => { st.letter = lt.value; };
+      root.querySelector('#kidsLine').innerHTML = kids ? `<p class="oc-kicker">Children in your movie</p>` + kidList.map((k, i) => `<div class="oc-row oc-kid"><span>${k.gender === 'boy' ? '👦' : '👧'} ${esc((k.name || '').trim() || 'Child ' + (i + 1))} <small>child co-star</small></span><b>+ ${MR.money(MR.PRICES.kid)}</b></div>`).join('') + `<p class="oc-kid-edit">Added in your answers · <a href="/quiz/${id}">change</a></p>` : '';
+      root.querySelector('#total').textContent = MR.money(ol.total);
+      root.querySelector('#mTotal').textContent = MR.money(ol.total);
+      root.querySelector('#pay').innerHTML = `${ICO.lock} Pay ${MR.money(ol.total)} securely`;
+      api('PATCH', '/api/drafts/' + id, { answers: { selectedTier: st.tier, selectedAddons: [...st.addons] } }).catch(() => {});
+    }
+    root.querySelector('#chgLen').onclick = (e) => { const lp = root.querySelector('#lenPick'); lp.classList.toggle('hidden'); e.target.textContent = lp.classList.contains('hidden') ? 'Change length' : 'Done'; };
+    normalize(); draw();
+    // Real reviews from delivered orders, checked by the team. Nothing shows until there is at least one.
+    api('GET', '/api/reviews').then((rv) => {
+      if (!rv || !rv.count) return;
+      const box = root.querySelector('#ofReviews');
+      const stars = (n) => `<span class="rv-s">${'★'.repeat(Math.round(n))}<i>${'★'.repeat(5 - Math.round(n))}</i></span>`;
+      const day = (t) => new Date(t).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+      box.innerHTML = `<h2>What families say</h2>
+        <div class="rv-sum">${stars(rv.average)}<b>${rv.average.toFixed(1)} out of 5</b><span>from ${rv.count} verified order${rv.count > 1 ? 's' : ''}</span></div>
+        <div class="rv-grid">${rv.reviews.map((r) => `<figure class="rv-item">${stars(r.rating)}<blockquote>${esc(r.text)}</blockquote>
+          <figcaption><b>${esc(r.name)}</b>${r.about ? ` · ${esc(r.about)}` : ''}<small>${day(r.at)} · Verified order</small></figcaption></figure>`).join('')}</div>`;
+      box.classList.remove('hidden');
+    }).catch(() => {});
+
+    async function pay() {
+      const btns = [root.querySelector('#pay'), root.querySelector('#mPay')];
+      btns.forEach((b) => (b.disabled = true));
+      root.querySelector('#pay').innerHTML = '<span class="spinner dark"></span> Opening secure payment…';
+      try {
+        if (st.letter) await api('PATCH', '/api/drafts/' + id, { answers: { letter: st.letter } }).catch(() => {});
+        const r = await api('POST', `/api/drafts/${id}/checkout`, { tier: st.tier, addons: [...st.addons], letter: st.letter });
+        MR.track('checkout_started', { draftId: id, props: { tier: st.tier, addons: [...st.addons] } });
+        location.href = r.url;
+      } catch (err) { MR.toast(esc(err.message)); btns.forEach((b) => (b.disabled = false)); draw(); }
+    }
+    root.querySelector('#pay').onclick = pay;
+    root.querySelector('#mPay').onclick = () => { const side = root.querySelector('#order'); if (side.getBoundingClientRect().top > window.innerHeight) side.scrollIntoView({ behavior: 'smooth' }); else pay(); };
+    if (new URLSearchParams(location.search).has('canceled')) { MR.toast('Payment cancelled. Nothing was charged.'); history.replaceState(null, '', location.pathname); }
+  })();
+  </script>
+</body>
+</html>
